@@ -1,0 +1,182 @@
+index.html.<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقويم المنازل - ممدوح الحنيني</title>
+    <style>
+        :root { --gold: #d4af37; --bg: #000000; --orange: #ff4500; --white: #ffffff; }
+        body { background: var(--bg); color: var(--gold); font-family: 'Times New Roman', serif; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+        
+        .mansion-nav { background: #111; padding: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; border-bottom: 2px solid var(--gold); width: 100%; position: sticky; top: 0; z-index: 1000; }
+        .m-btn { background: none; border: 1px solid #333; color: #888; padding: 4px 10px; cursor: pointer; border-radius: 15px; font-size: 0.8rem; }
+        .m-btn.active { background: var(--gold); color: #000; font-weight: bold; }
+
+        .container { text-align: center; width: 100%; max-width: 450px; padding: 15px; }
+        .date-main { font-size: 2.5rem; font-weight: bold; color: #fff; margin: 5px 0; }
+        .time-digital { font-size: 3.2rem; font-family: monospace; color: var(--gold); font-weight: bold; margin-bottom: 10px; }
+
+        .analog-clock { width: 240px; height: 240px; border: 5px solid var(--gold); border-radius: 50%; background: radial-gradient(circle, #0a0a0a, #000); position: relative; margin: 0 auto; box-shadow: 0 0 20px rgba(212, 175, 55, 0.1); }
+        .clock-num { position: absolute; width: 30px; height: 30px; text-align: center; font-size: 1.3rem; font-weight: bold; color: #fff; }
+        .hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; border-radius: 10px; }
+        .h-hand { width: 7px; height: 60px; background: var(--gold); z-index: 10; }
+        .m-hand { width: 4px; height: 85px; background: #fff; z-index: 11; }
+        .s-hand { width: 1.5px; height: 105px; background: var(--orange); z-index: 12; }
+
+        .gear-container { position: relative; width: 100%; height: 140px; margin-top: 30px; display: flex; justify-content: center; overflow: hidden; }
+        .days-gear { position: absolute; width: 500px; height: 500px; border: 1px solid #222; border-radius: 50%; top: 0; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        .day-mark { position: absolute; width: 100%; height: 100%; text-align: center; font-size: 0.8rem; color: #444; padding-top: 10px; }
+        .active-day { color: var(--orange) !important; font-size: 1.4rem !important; font-weight: bold; text-shadow: 0 0 10px var(--orange); }
+        .gear-pointer { position: absolute; top: -5px; color: var(--orange); font-size: 1.5rem; z-index: 50; }
+
+        .info-overlay { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 88%; max-width: 400px; background: #0d0d0d; border: 2px solid var(--gold); border-radius: 20px; padding: 20px; z-index: 2000; text-align: right; box-shadow: 0 0 50px #000; }
+        .info-title { color: var(--gold); border-bottom: 1px solid #333; padding-bottom: 10px; margin-top: 0; }
+        .info-content { color: #eee; line-height: 1.7; font-size: 1rem; }
+        .close-btn { background: var(--gold); border: none; padding: 6px 15px; cursor: pointer; font-weight: bold; border-radius: 5px; float: left; }
+
+        .footer { margin-top: 10px; padding-bottom: 30px; text-align: center; }
+        .footer-title { font-size: 1.8rem; color: #fff; font-weight: bold; margin: 0; }
+        .footer-name { font-size: 1.3rem; color: var(--gold); margin: 5px 0 0 0; }
+    </style>
+</head>
+<body>
+
+    <div class="mansion-nav" id="nav-btns"></div>
+
+    <div class="container">
+        <h2 id="current-season-name" style="margin:0; font-size: 1.3rem;">--</h2>
+        <div class="date-main" id="d-num">1 : 1 : 1</div>
+        <div class="time-digital" id="t-num">00:00:00</div>
+
+        <div class="analog-clock" id="clock-face">
+            <div style="position:absolute; top:50%; left:50%; width:10px; height:10px; background:var(--gold); border-radius:50%; transform:translate(-50%, -50%); z-index:20;"></div>
+            <div id="ah" class="hand h-hand"></div>
+            <div id="am" class="hand m-hand"></div>
+            <div id="as" class="hand s-hand"></div>
+        </div>
+
+        <div class="gear-container">
+            <div class="gear-pointer">▼</div>
+            <div class="days-gear" id="gear"></div>
+        </div>
+    </div>
+
+    <div id="info-box" class="info-overlay">
+        <button class="close-btn" onclick="document.getElementById('info-box').style.display='none'">إغلاق</button>
+        <h2 id="info-title" class="info-title">الموسم</h2>
+        <div id="info-content" class="info-content"></div>
+    </div>
+
+    <div class="footer">
+        <p class="footer-title">تقويم المنازل</p>
+        <p class="footer-name">ممدوح الحنيني</p>
+    </div>
+
+<script>
+    const seasons = [
+        { n: "المربعانية", days: 39, p: ["الإكليل", "القلب", "الشولة"], d: "عدد أيامها 39 يوماً. هي بداية الشتاء الحقيقي، وفيها أطول ليلة في السنة. تتميز ببرودة الأرض وتجمد الماء." },
+        { n: "الشبط", days: 26, p: ["النعايم", "البلدة"], d: "عدد أيامها 26 يوماً. تسمى (برد البطين)، تتميز برياحها القوية والمفاجئة." },
+        { n: "العقارب", days: 39, p: ["عقرب السم", "عقرب الدم", "عقرب الدسم"], d: "عدد أيامها 39 يوماً. سميت بالعقارب لأن بردها يلسع كالعقرب." },
+        { n: "الحميمين", days: 26, p: ["سعد الأخبية", "المقدم"], d: "عدد أيامها 26 يوماً. فيها تبدأ الزواحف بالخروج من مخابئها، ويزداد طول النهار." },
+        { n: "الذراعين", days: 26, p: ["المؤخر", "الرشاء"], d: "عدد أيامها 26 يوماً. هي أوج فصل الربيع، وتكثر فيها السرايات." },
+        { n: "الثريا", days: 39, p: ["الشرطين", "البطين", "الثريا"], d: "عدد أيامها 39 يوماً. تشمل مربعانية القيظ وبداية غيض المياه واشتداد الحرارة." },
+        { n: "التويبع", days: 13, p: ["الدبران"], d: "مدته 13 يوماً. يتبع الثريا ويتميز بجفاف الجو وشدة حرارة السموم." },
+        { n: "الجوزاء", days: 26, p: ["الهقعة", "الهنعة"], d: "عدد أيامها 26 يوماً. هي (جمرة القيظ)، وفيها تصل الحرارة إلى ذروتها." },
+        { n: "المرزم", days: 13, p: ["الذراع"], d: "مدته 13 يوماً. تشتد فيه الرطوبة وتكثر فيه خراف الرطب." },
+        { n: "الكليبين", days: 13, p: ["النثرة"], d: "مدته 13 يوماً. هي آخر منزلة في الصيف قبل دخول سهيل." },
+        { n: "سهيل", days: 52, p: ["الطرف", "الجبهة", "الزبرة", "الصرفة"], d: "عدد أيامه 52 يوماً. بطلوعه ينكسر الحر، ويبرد الليل، وهو بداية السنة الزراعية." },
+        { n: "الوسم", days: 52, p: ["العواء", "السماك", "الغفر", "الزبانا"], d: "عدد أيامه 52 يوماً. أمطاره هي التي تنبت (الفقع) والكمأة." }
+    ];
+
+    // بناء واجهة الساعة والترس
+    const face = document.getElementById('clock-face');
+    for(let i=1; i<=12; i++){
+        const num = document.createElement('div');
+        num.className = 'clock-num'; num.innerText = i;
+        const angle = i * 30 * (Math.PI / 180);
+        num.style.left = (120 + 90 * Math.sin(angle) - 15) + 'px';
+        num.style.top = (120 - 90 * Math.cos(angle) - 15) + 'px';
+        face.appendChild(num);
+    }
+
+    const gear = document.getElementById('gear');
+    for(let i=1; i<=364; i++){
+        const mark = document.createElement('div');
+        mark.className = 'day-mark'; mark.id = 'd-' + i;
+        mark.style.transform = `rotate(${i * (360/364)}deg)`;
+        if(i % 10 === 0) mark.innerText = i;
+        gear.appendChild(mark);
+    }
+
+    const nav = document.getElementById('nav-btns');
+    seasons.forEach((s, idx) => {
+        const b = document.createElement('button');
+        b.className = 'm-btn'; b.innerText = s.n;
+        b.onclick = () => {
+            const numParts = s.p.length;
+            const daysPerPart = 13; // ثابت في التقويم النجمي
+            document.getElementById('info-box').style.display = 'block';
+            document.getElementById('info-title').innerText = "تفاصيل " + s.n;
+            document.getElementById('info-content').innerHTML = `
+                <div style="background:#1a1a1a; padding:10px; border-radius:10px; margin-bottom:10px;">
+                    <span style="color:var(--gold)">🔢 عدد الأقسام:</span> ${numParts} أقسام (منازل)<br>
+                    <span style="color:var(--gold)">📅 مدة كل قسم:</span> ${daysPerPart} يوماً<br>
+                    <span style="color:var(--gold)">⏳ الإجمالي:</span> ${s.days} يوماً
+                </div>
+                <b>المنازل التابعة له:</b><br>
+                ${s.p.map(p => "• " + p + " (13 يوم)").join("<br>")}
+                <br><br>
+                <b>عن الموسم:</b><br>${s.d}
+            `;
+        };
+        b.id = 'btn-' + idx;
+        nav.appendChild(b);
+    });
+
+    const epoch = new Date("2025-12-07T04:00:00").getTime();
+    const starDaySec = 86400 + 495;
+
+    function update() {
+        const now = new Date().getTime();
+        const diff = (now - epoch) / 1000;
+        let totalDays = diff / starDaySec;
+        let year = Math.floor(totalDays / 364) + 1;
+        let dayOfYear = Math.floor(totalDays % 364) + 1;
+
+        let acc = 0, sIdx = 0, dInS = 0;
+        for(let i=0; i<seasons.length; i++){
+            acc += seasons[i].days;
+            if(dayOfYear <= acc){
+                sIdx = i; dInS = dayOfYear - (acc - seasons[i].days);
+                break;
+            }
+        }
+
+        let sT = (diff % starDaySec + starDaySec) % starDaySec;
+        let h = Math.floor(sT / 3600), m = Math.floor((sT % 3600) / 60), s = Math.floor(sT % 60);
+
+        document.getElementById('current-season-name').innerText = seasons[sIdx].n + " - " + seasons[sIdx].p[Math.floor((dInS-1)/13)];
+        document.getElementById('d-num').innerText = `${year} : ${sIdx + 1} : ${dInS}`;
+        document.getElementById('t-num').innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+        document.getElementById('as').style.transform = `translateX(-50%) rotate(${s*6}deg)`;
+        document.getElementById('am').style.transform = `translateX(-50%) rotate(${m*6}deg)`;
+        document.getElementById('ah').style.transform = `translateX(-50%) rotate(${(h%12)*30 + m*0.5}deg)`;
+        
+        gear.style.transform = `rotate(-${dayOfYear * (360/364)}deg)`;
+        document.querySelectorAll('.day-mark').forEach(el => el.classList.remove('active-day'));
+        const currentMark = document.getElementById('d-'+dayOfYear);
+        if(currentMark) {
+            currentMark.innerText = dayOfYear;
+            currentMark.classList.add('active-day');
+        }
+
+        document.querySelectorAll('.m-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-'+sIdx).classList.add('active');
+    }
+
+    setInterval(update, 1000);
+    update();
+</script>
+</body>
+</html>
