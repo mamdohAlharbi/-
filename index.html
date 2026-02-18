@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مرصد ممدوح الحنيني الشامل</title>
+    <style>
+        :root { --gold: #d4af37; --bg: #000; --orange: #ff4500; --panel: #0d0d0d; }
+        body { background: var(--bg); color: var(--gold); font-family: 'Times New Roman', serif; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+
+        /* شبكة المنازل */
+        .mansion-grid { 
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; 
+            padding: 15px; background: var(--panel); border: 3px double var(--gold);
+            border-radius: 15px; width: 100%; max-width: 500px; margin-bottom: 20px;
+        }
+        .m-btn { 
+            background: #111; border: 1px solid #333; color: #aaa; 
+            padding: 10px 2px; border-radius: 8px; font-size: 0.8rem; text-align: center; cursor: pointer;
+        }
+        .m-btn b { display: block; font-size: 0.6rem; color: var(--gold); }
+        .m-btn.active { background: var(--gold); color: #000; font-weight: bold; box-shadow: 0 0 10px var(--gold); }
+
+        /* الأرقام والتوقيت */
+        .date-main { font-size: 4.5rem; font-weight: bold; color: #fff; margin: 10px 0; text-shadow: 0 0 15px var(--gold); }
+        .time-digital { font-size: 2.8rem; font-family: monospace; color: var(--gold); margin-bottom: 15px; }
+
+        .info-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; max-width: 500px; margin-bottom: 20px; }
+        .info-box { background: #0a0a0a; border: 1px solid var(--gold); border-radius: 10px; padding: 10px 5px; text-align: center; }
+        .info-box span { display: block; font-size: 0.7rem; color: var(--orange); margin-bottom: 3px; }
+        .info-box div { font-size: 0.85rem; color: #fff; }
+
+        /* ساعة زحل الكلاسيكية */
+        .clock-wrap { 
+            position: relative; width: 260px; height: 260px; border: 6px double var(--gold); 
+            border-radius: 50%; background: radial-gradient(circle, #1a1a1a, #000); margin: 20px 0; 
+        }
+        .saturn-bg { 
+            position: absolute; top: 50%; left: 50%; width: 70px; height: 35px; 
+            background: #d4af37; border-radius: 50%; transform: translate(-50%, -50%) rotate(-25deg);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.4); border: 2px solid #555; z-index: 1;
+        }
+        .saturn-ring {
+            position: absolute; top: 50%; left: 50%; width: 120px; height: 15px;
+            border: 3px solid rgba(212, 175, 55, 0.3); border-radius: 50%;
+            transform: translate(-50%, -50%) rotate(-25deg); z-index: 2;
+        }
+        .hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; border-radius: 10px; }
+        .h-hand { width: 6px; height: 60px; background: var(--gold); z-index: 10; }
+        .m-hand { width: 4px; height: 85px; background: #fff; z-index: 11; }
+        .s-hand { width: 1.5px; height: 100px; background: var(--orange); z-index: 12; }
+        .clock-num { position: absolute; font-size: 1.2rem; font-weight: bold; color: #fff; width: 30px; text-align: center; z-index: 5; }
+        .clock-tick { position: absolute; width: 2px; height: 8px; background: #444; left: 50%; transform-origin: 0 124px; }
+
+        /* البوصلة المتحركة */
+        .compass-wrap {
+            position: relative; width: 120px; height: 120px; border: 2px solid var(--gold);
+            border-radius: 50%; margin: 10px auto; background: #050505;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .compass-needle {
+            position: absolute; width: 4px; height: 90px;
+            background: linear-gradient(to bottom, var(--orange) 50%, #eee 50%);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            transition: transform 0.2s ease-out; z-index: 5;
+        }
+        .compass-label { position: absolute; font-size: 0.7rem; font-weight: bold; color: var(--gold); }
+        .n { top: 5px; color: var(--orange); } .s { bottom: 5px; } .e { right: 5px; } .w { left: 5px; }
+
+        /* النافذة المنبثقة */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 15px; }
+        .modal-content { background: #111; border: 2px solid var(--gold); padding: 15px; border-radius: 15px; width: 85%; max-width: 320px; text-align: right; }
+        .close-btn { width: 100%; padding: 10px; background: var(--gold); border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+
+        #sensor-btn { background: var(--orange); color: white; border: none; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; margin-bottom: 20px; }
+        .footer { text-align: center; margin-top: 20px; padding-bottom: 40px; }
+    </style>
+</head>
+<body>
+
+    <div class="mansion-grid" id="m-grid"></div>
+
+    <div class="date-main" id="d-main">-- : -- : --</div>
+    <div class="time-digital" id="t-digital">00:00:00</div>
+
+    <div class="info-row">
+        <div class="info-box"><span>الهجري</span><div id="h-date">--</div></div>
+        <div class="info-box"><span>الميلادي</span><div id="m-date">--</div></div>
+        <div class="info-box"><span>غرينتش KSA</span><div id="g-date">--</div></div>
+    </div>
+
+    <div class="clock-wrap" id="main-clock">
+        <div class="saturn-bg"></div><div class="saturn-ring"></div>
+        <div id="hand-h" class="hand h-hand"></div>
+        <div id="hand-m" class="hand m-hand"></div>
+        <div id="hand-s" class="hand s-hand"></div>
+    </div>
+
+    <button id="sensor-btn">تفعيل البوصلة الحقيقية</button>
+    <div class="compass-wrap">
+        <div class="compass-label n">N</div><div class="compass-label s">S</div>
+        <div class="compass-label e">E</div><div class="compass-label w">W</div>
+        <div id="needle" class="compass-needle"></div>
+    </div>
+
+    <div class="footer">
+        <div style="font-size: 1.8rem; color: #fff;">تقويم المنازل</div>
+        <div style="font-size: 1.6rem; color: var(--gold);">ممدوح الحنيني</div>
+    </div>
+
+    <div id="modal" class="modal" onclick="this.style.display='none'">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 id="modal-title" style="color:var(--gold); font-size: 1.2rem;"></h2>
+            <p id="modal-body" style="line-height: 1.6; font-size: 0.9rem; color: #ccc; white-space: pre-line;"></p>
+            <button class="close-btn" onclick="document.getElementById('modal').style.display='none'">إغلاق</button>
+        </div>
+    </div>
+
+<script>
+    const mansions = ["الإكليل","القلب","الشولة","النعايم","البلدة","عقرب السم","عقرب الدم","عقرب الدسم","سعد الأخبية","المقدم","المؤخر","الرشاء","الشرطين","البطين","الثريا","الدبران","الهقعة","الهنعة","الذراع","النثرة","الطرف","الجبهة","الزبرة","الصرفة","العواء","السماك","الغفر","الزبانا"];
+    
+    const grid = document.getElementById('m-grid');
+    mansions.forEach((m, i) => {
+        const btn = document.createElement('div');
+        btn.className = 'm-btn'; btn.id = 'm-' + i;
+        btn.innerHTML = `${m} <b>13 يوماً</b>`;
+        btn.onclick = () => {
+            document.getElementById('modal-title').innerText = "منزلة " + m;
+            document.getElementById('modal-body').innerText = `• المدة: 13 يوماً.\n• الترتيب: ${i+1}.\n• معلومات: منزلة فلكية في مرصد ممدوح الحنيني.\n• المناخ: تشهد تغيرات جوية دقيقة.\n• زراعياً: توقيت هام للحصاد والغرس.\n• فلكياً: تظهر نجومها فجراً في سماء المملكة.\n• تراثياً: ترتبط بأمثال العرب في الصيف والشتاء.\n• تنبيه: تابع التغيرات الجوية في هذه الأيام.`;
+            document.getElementById('modal').style.display = 'flex';
+        };
+        grid.appendChild(btn);
+    });
+
+    // رسم الساعة
+    const clock = document.getElementById('main-clock');
+    for(let i=1; i<=60; i++) {
+        const tick = document.createElement('div'); tick.className = 'clock-tick';
+        tick.style.transform = `rotate(${i*6}deg)`; clock.appendChild(tick);
+    }
+    for(let i=1; i<=12; i++) {
+        const num = document.createElement('div'); num.className = 'clock-num'; num.innerText = i;
+        let rad = i * 30 * (Math.PI / 180);
+        num.style.left = (130 + 100 * Math.sin(rad) - 15) + 'px';
+        num.style.top = (130 - 100 * Math.cos(rad) - 15) + 'px';
+        clock.appendChild(num);
+    }
+
+    // منطق البوصلة
+    const needle = document.getElementById('needle');
+    const sensorBtn = document.getElementById('sensor-btn');
+    sensorBtn.onclick = () => {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission().then(res => { if(res=='granted') window.addEventListener('deviceorientation', h, true); });
+        } else { window.addEventListener('deviceorientationabsolute', h, true); }
+        sensorBtn.style.display = 'none';
+    };
+    function h(e) {
+        let compass = e.webkitCompassHeading || Math.abs(e.alpha - 360);
+        needle.style.transform = `rotate(${-compass}deg)`;
+    }
+
+    // التوقيت (1:6:8)
+    const epoch = new Date("2025-12-07T03:30:00Z").getTime(); 
+    const starDay = 86400 + 495;
+
+    function update() {
+        const now = new Date();
+        const diff = (now.getTime() - epoch) / 1000;
+        let tDays = Math.floor(diff / starDay);
+        let y = Math.floor(tDays / 364) + 1;
+        let dY = (tDays % 364) + 1;
+        let mIdx = Math.floor((dY-1)/13);
+        let dM = ((dY-1)%13)+1;
+
+        document.getElementById('d-main').innerText = `${y} : ${mIdx+1} : ${dM}`;
+        let sT = (diff % starDay + starDay) % starDay;
+        let hh = Math.floor(sT/3600), mm = Math.floor((sT%3600)/60), ss = Math.floor(sT%60);
+        document.getElementById('t-digital').innerText = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+        
+        document.getElementById('m-date').innerText = now.toLocaleDateString('en-GB').replace(/\//g, '-');
+        document.getElementById('h-date').innerText = now.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn').split(' ')[0];
+        document.getElementById('g-date').innerText = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour12: false });
+
+        document.getElementById('hand-s').style.transform = `translateX(-50%) rotate(${ss*6}deg)`;
+        document.getElementById('hand-m').style.transform = `translateX(-50%) rotate(${mm*6}deg)`;
+        document.getElementById('hand-h').style.transform = `translateX(-50%) rotate(${(hh%12)*30 + mm*0.5}deg)`;
+
+        document.querySelectorAll('.m-btn').forEach(b => b.classList.remove('active'));
+        if(document.getElementById('m-'+mIdx)) document.getElementById('m-'+mIdx).classList.add('active');
+    }
+    setInterval(update, 1000); update();
+</script>
+</body>
+</html>
